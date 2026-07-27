@@ -165,6 +165,7 @@ function App() {
   const [packageName, setPackageName] = useState('');
   const [activity, setActivity] = useState('');
   const [pid, setPid] = useState('');
+  const [version, setVersion] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [copiedField, setCopiedField] = useState('');
@@ -183,6 +184,12 @@ function App() {
         setActivity(parsed.activity);
         const pidOutput = await shell(`pidof ${parsed.pkg}`);
         setPid(pidOutput || 'N/A');
+        const verOutput = await shell(`dumpsys package ${parsed.pkg} | grep -E 'versionName|versionCode'`);
+        const nameMatch = verOutput.match(/versionName=([^\s]+)/);
+        const codeMatch = verOutput.match(/versionCode=(\d+)/);
+        const verName = nameMatch?.[1];
+        const verCode = codeMatch?.[1];
+        setVersion(verName ? `${verName} (${verCode ?? '?'})` : 'N/A');
       }
     } catch (e: any) {
       setMessage('获取失败: ' + (e.message || e));
@@ -206,7 +213,6 @@ function App() {
       document.execCommand('copy');
       document.body.removeChild(ta);
       setCopiedField(label);
-      setMessage(`${label}已复制`);
       setTimeout(() => {
         setMessage('');
         setCopiedField('');
@@ -276,6 +282,15 @@ function App() {
                 value={pid}
                 onCopy={() => copyText(pid, 'PID')}
                 copied={copiedField === 'PID'}
+              />
+            </CardContent>
+            <Separator />
+            <CardContent>
+              <InfoRow
+                label="Version"
+                value={version}
+                onCopy={() => copyText(version, 'Version')}
+                copied={copiedField === 'Version'}
               />
             </CardContent>
           </Card>
